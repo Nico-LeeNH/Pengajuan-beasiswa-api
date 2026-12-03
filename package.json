@@ -1,0 +1,20 @@
+{
+  "name": "pengajuan-beasiswa-api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "FR-05 & FR-06: Validasi kelengkapan dan penyimpanan pengajuan beasiswa (REST API)",
+  "main": "src/main/server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/main/server.js",
+    "lint": "eslint .",
+    "test": "node --test",
+    "test:coverage": "node --test --experimental-test-coverage",
+    "build": "node scripts/build.js",
+    "ci": "npm run lint && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.0.0",
+    "eslint": "^9.0.0"
+  }
+}
