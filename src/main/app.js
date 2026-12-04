@@ -1,10 +1,13 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const http = require('node:http');
 const { randomUUID } = require('node:crypto');
 const { AppError } = require('./errors');
 
 const MAX_BODY_BYTES = 1024 * 1024;
+const INDEX_HTML = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
 
 function readJsonBody(req, limit) {
   return new Promise((resolve, reject) => {
@@ -59,11 +62,17 @@ function createApp({ controller, logger, maxBodyBytes = MAX_BODY_BYTES }) {
     const started = process.hrtime.bigint();
     const incomingId = req.headers['x-request-id'];
     const requestId = typeof incomingId === 'string' && /^[\w-]{1,64}$/.test(incomingId) ? incomingId : randomUUID();
-    const path = (req.url || '').split('?')[0];
+    const reqPath = (req.url || '').split('?')[0];
     let status = 500;
 
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (req.method === 'GET' && url.pathname === '/') {
+        status = 200;
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'X-Content-Type-Options': 'nosniff', 'X-Request-Id': requestId });
+        res.end(INDEX_HTML);
+        return;
+      }
       const candidates = routes.filter((r) => r.pattern.test(url.pathname));
       if (candidates.length === 0) throw new AppError(404, 'NOT_FOUND', 'Endpoint tidak ditemukan');
       const route = candidates.find((r) => r.method === req.method);
@@ -97,7 +106,7 @@ function createApp({ controller, logger, maxBodyBytes = MAX_BODY_BYTES }) {
       );
     } finally {
       const durationMs = Number(process.hrtime.bigint() - started) / 1e6;
-      logger.info('request', { requestId, method: req.method, path, status, durationMs: Math.round(durationMs * 10) / 10 });
+      logger.info('request', { requestId, method: req.method, path: reqPath, status, durationMs: Math.round(durationMs * 10) / 10 });
     }
   });
 }

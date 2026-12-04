@@ -105,3 +105,11 @@ test('GET /api/v1/pengajuan?nim=: memfilter berdasarkan NIM', async () => {
   assert.equal(res.status, 200);
   assert.equal(json.total, 1);
 });
+
+test('GET /: menyajikan halaman antarmuka HTML', async () => {
+  const res = await fetch(`${base}/`);
+  const html = await res.text();
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get('content-type'), /text\/html/);
+  assert.match(html, /Pengajuan Beasiswa/);
+});
