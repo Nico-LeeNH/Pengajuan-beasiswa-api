@@ -1,0 +1,10 @@
+[
+  {
+    "id": "BSW-2026-1",
+    "nama": "Beasiswa Prestasi Akademik 2026",
+    "ipkMin": 3.0,
+    "buka": "2026-11-01",
+    "tutup": "2027-06-30",
+    "berkasWajib": ["KTM", "TRANSKRIP", "SURAT_PENGHASILAN"]
+  }
+]
