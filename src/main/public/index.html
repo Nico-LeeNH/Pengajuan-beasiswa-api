@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pengajuan Beasiswa</title>
+<style>
+  :root { --bg:#f5f7fa; --card:#fff; --text:#1b2733; --muted:#5b6b7a; --line:#d5dde6; --accent:#1d5fa8; --ok-bg:#e6f4ea; --ok:#146c2e; --err-bg:#fdecea; --err:#a1260d; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#12181f; --card:#1b242e; --text:#e6edf3; --muted:#9aa9b8; --line:#2f3d4b; --accent:#5aa2ee; --ok-bg:#12301c; --ok:#6fd48a; --err-bg:#3a1a16; --err:#ff9a8a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; }
+  main { max-width:720px; margin:0 auto; padding:24px 16px 48px; }
+  h1 { font-size:22px; margin:0 0 4px; }
+  p.sub { margin:0 0 20px; color:var(--muted); }
+  section { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px; margin-bottom:18px; }
+  h2 { font-size:16px; margin:0 0 12px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  @media (max-width:560px) { .grid { grid-template-columns:1fr; } }
+  label { display:block; font-size:13px; color:var(--muted); margin-bottom:4px; }
+  input, select { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:transparent; color:var(--text); font:inherit; }
+  input[type=file] { padding:6px; font-size:13px; }
+  .full { grid-column:1 / -1; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  button { padding:9px 16px; border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:6px; font:inherit; cursor:pointer; }
+  button.alt { background:transparent; color:var(--accent); }
+  button:disabled { opacity:.6; cursor:wait; }
+  .note { font-size:12.5px; color:var(--muted); margin-top:10px; }
+  #hasil { margin-top:14px; padding:12px 14px; border-radius:8px; display:none; }
+  #hasil.ok { display:block; background:var(--ok-bg); color:var(--ok); }
+  #hasil.err { display:block; background:var(--err-bg); color:var(--err); }
+  #hasil strong { display:block; margin-bottom:4px; }
+  #hasil ul { margin:4px 0 0; padding-left:18px; }
+  #cek { margin-top:12px; }
+  #cek.ok, #cek.err { padding:12px 14px; border-radius:8px; }
+  #cek.ok { background:var(--ok-bg); color:var(--ok); }
+  #cek.err { background:var(--err-bg); color:var(--err); }
+  #cek strong { display:block; margin-bottom:4px; }
+  #cek ul { margin:4px 0 0; padding-left:18px; }
+  .inline { display:flex; gap:8px; }
+  .inline input { flex:1; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Pengajuan Beasiswa</h1>
+  <p class="sub">Antarmuka sederhana untuk menguji API FR-05 (validasi kelengkapan) dan FR-06 (simpan pengajuan).</p>
+
+  <section>
+    <h2>Formulir pengajuan</h2>
+    <div class="grid">
+      <div><label for="nim">NIM</label><input id="nim" inputmode="numeric" placeholder="2341720001"></div>
+      <div><label for="nama">Nama</label><input id="nama" placeholder="Budi Santoso"></div>
+      <div><label for="email">Email</label><input id="email" type="email" placeholder="budi@example.ac.id"></div>
+      <div><label for="programId">Program beasiswa</label>
+        <select id="programId"><option value="BSW-2026-1">BSW-2026-1 - Beasiswa Prestasi Akademik 2026</option></select></div>
+      <div><label for="ipk">IPK (0.00 - 4.00)</label><input id="ipk" inputmode="decimal" placeholder="3.65"></div>
+      <div><label for="semester">Semester (1 - 14)</label><input id="semester" inputmode="numeric" placeholder="5"></div>
+      <div class="full"><label for="penghasilanOrtu">Penghasilan orang tua (Rp / bulan)</label><input id="penghasilanOrtu" inputmode="numeric" placeholder="3500000"></div>
+      <div><label for="f-KTM">Berkas KTM (PDF/JPG, maks 2 MB)</label><input id="f-KTM" type="file" accept=".pdf,.jpg,.jpeg"></div>
+      <div><label for="f-TRANSKRIP">Berkas Transkrip</label><input id="f-TRANSKRIP" type="file" accept=".pdf,.jpg,.jpeg"></div>
+      <div class="full"><label for="f-SURAT_PENGHASILAN">Berkas Surat Penghasilan</label><input id="f-SURAT_PENGHASILAN" type="file" accept=".pdf,.jpg,.jpeg"></div>
+    </div>
+    <div class="row">
+      <button id="kirim" type="button">Kirim pengajuan</button>
+      <button id="contoh" type="button" class="alt">Isi data contoh</button>
+    </div>
+    <p class="note">Prototipe: yang dikirim ke API hanya metadata berkas (nama, tipe, ukuran), bukan isi file. Kosongkan salah satu berkas untuk melihat respons "berkas tidak lengkap".</p>
+    <div id="hasil" role="status" aria-live="polite"></div>
+  </section>
+
+  <section>
+    <h2>Cek status pengajuan</h2>
+    <div class="inline">
+      <input id="idCek" placeholder="PGJ-2026-000001" aria-label="Nomor pengajuan">
+      <button id="btnCek" type="button" class="alt">Cek</button>
+    </div>
+    <div id="cek"></div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var JENIS = ['KTM', 'TRANSKRIP', 'SURAT_PENGHASILAN'];
+  var API = '/api/v1/pengajuan';
+  function $(id) { return document.getElementById(id); }
+  function num(v) { return v === '' ? null : Number(String(v).replace(',', '.')); }
+
+  function tampil(el, kelas, judul, baris) {
+    el.className = kelas;
+    el.textContent = '';
+    var s = document.createElement('strong');
+    s.textContent = judul;
+    el.appendChild(s);
+    if (baris && baris.length) {
+      var ul = document.createElement('ul');
+      baris.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+      el.appendChild(ul);
+    }
+  }
+
+  function bacaForm() {
+    var berkas = [];
+    JENIS.forEach(function (j) {
+      var f = $('f-' + j).files[0];
+      if (f) berkas.push({ jenis: j, namaFile: f.name, mime: f.type, ukuranBytes: f.size });
+    });
+    return {
+      nim: $('nim').value.trim(), nama: $('nama').value.trim(), email: $('email').value.trim(),
+      programId: $('programId').value, ipk: num($('ipk').value), semester: num($('semester').value),
+      penghasilanOrtu: num($('penghasilanOrtu').value), berkas: berkas
+    };
+  }
+
+  $('contoh').addEventListener('click', function () {
+    $('nim').value = String(2341720000 + Math.floor(Math.random() * 900) + 100);
+    $('nama').value = 'Budi Santoso'; $('email').value = 'budi@example.ac.id';
+    $('ipk').value = '3.65'; $('semester').value = '5'; $('penghasilanOrtu').value = '3500000';
+  });
+
+  $('kirim').addEventListener('click', function () {
+    var btn = $('kirim'), out = $('hasil');
+    btn.disabled = true;
+    fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(bacaForm()) })
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+      .then(function (res) {
+        if (res.status === 201) {
+          var d = res.json.data;
+          tampil(out, 'ok', 'Pengajuan berhasil dikirim', [
+            'Nomor pengajuan: ' + d.bukti.nomor, 'Program: ' + d.bukti.program,
+            'Status: ' + d.status, 'Waktu: ' + new Date(d.diajukanPada).toLocaleString('id-ID')
+          ]);
+          $('idCek').value = d.id;
+        } else {
+          var e = res.json.error || {};
+          tampil(out, 'err', e.message + ' (' + res.status + ' ' + e.code + ')',
+            (e.details || []).map(function (x) { return x.field && x.field !== 'berkas' ? x.field + ': ' + x.message : x.message; }));
+        }
+      })
+      .catch(function () { tampil(out, 'err', 'Tidak dapat terhubung ke server', []); })
+      .then(function () { btn.disabled = false; });
+  });
+
+  $('btnCek').addEventListener('click', function () {
+    var id = $('idCek').value.trim(), out = $('cek');
+    if (!id) return tampil(out, 'err', 'Isi nomor pengajuan terlebih dahulu', []);
+    fetch(API + '/' + encodeURIComponent(id))
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, json: j }; }); })
+      .then(function (res) {
+        if (res.status === 200) {
+          var d = res.json.data;
+          tampil(out, 'ok', d.id + ' - ' + d.status, ['Nama: ' + d.nama, 'Program: ' + d.programId,
+            'Diajukan: ' + new Date(d.diajukanPada).toLocaleString('id-ID'), 'Jumlah berkas: ' + d.berkas.length]);
+        } else {
+          tampil(out, 'err', (res.json.error || {}).message || 'Gagal memuat data', []);
+        }
+      })
+      .catch(function () { tampil(out, 'err', 'Tidak dapat terhubung ke server', []); });
+  });
+})();
+</script>
+</body>
+</html>
